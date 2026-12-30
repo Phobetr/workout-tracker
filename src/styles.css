@@ -1,0 +1,21 @@
+:root {
+  color-scheme: light dark;
+  --blue: #1746c8;
+  --red: #c9212c;
+  --line: light-dark(#dfe4f2, #2b3350);
+  font-family: system-ui, sans-serif;
+  background: light-dark(#fff, #0e1322);
+  color: light-dark(#10162b, #eef1fb);
+}
+body { margin: 0; }
+main {
+  max-width: 30rem;
+  margin: auto;
+  padding: calc(1.5rem + env(safe-area-inset-top)) 1.25rem calc(1.5rem + env(safe-area-inset-bottom));
+}
+h1 { margin: 0; }
+dl div { display: flex; justify-content: space-between; gap: 1rem; padding: 0.8rem 0; border-bottom: 1px solid var(--line); }
+dd { margin: 0; font-weight: 700; }
+.clock { font-size: 3.5rem; font-weight: 800; text-align: center; margin: 1.5rem 0; font-variant-numeric: tabular-nums; }
+button { width: 100%; min-height: 3.5rem; margin-top: 0.75rem; border: 0; border-radius: 0.8rem; background: var(--red); color: #fff; font: 700 1.1rem system-ui, sans-serif; touch-action: manipulation; }
+button.quiet { background: var(--blue); }
