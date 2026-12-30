@@ -7,7 +7,7 @@ permissions:
   contents: read
 jobs:
   checks:
-    runs-on: macos-latest
+    runs-on: ubuntu-latest
     timeout-minutes: 15
     steps:
       - uses: actions/checkout@v7
@@ -18,7 +18,7 @@ jobs:
       - run: npm ci
       - run: npm test
       - run: npm run build
-      - run: npx playwright install webkit
+      - run: npx playwright install --with-deps webkit
       - run: npm run e2e
       - uses: actions/upload-pages-artifact@v5
         if: github.event_name == 'push'

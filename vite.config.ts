@@ -29,7 +29,34 @@ function offline(): Plugin {
   }
 }
 
+/** The browser refuses any connection to another site, so logs can't be sent anywhere. */
+const POLICY = [
+  "default-src 'none'",
+  "script-src 'self'",
+  "style-src 'self'",
+  "img-src 'self'",
+  "connect-src 'self'",
+  "manifest-src 'self'",
+  "worker-src 'self'",
+  "base-uri 'none'",
+  "form-action 'none'",
+].join('; ')
+
+function lockDown(): Plugin {
+  return {
+    name: 'lock-down',
+    apply: 'build',
+    transformIndexHtml: () => [
+      {
+        tag: 'meta',
+        attrs: { 'http-equiv': 'Content-Security-Policy', content: POLICY },
+        injectTo: 'head-prepend',
+      },
+    ],
+  }
+}
+
 export default defineConfig({
   base: './',
-  plugins: [react(), { ...offline(), enforce: 'post' }],
+  plugins: [react(), lockDown(), { ...offline(), enforce: 'post' }],
 })
