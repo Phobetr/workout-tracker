@@ -52,3 +52,21 @@ test('opens with the server switched off', async ({ page }) => {
     stop()
   }
 })
+
+test('cannot send data to another site', async ({ page }) => {
+  let reached = false
+  await page.route('https://example.com/**', (route) => {
+    reached = true
+    return route.fulfill({ body: 'ok', headers: { 'Access-Control-Allow-Origin': '*' } })
+  })
+  await page.goto('/')
+  const blocked = page.evaluate(
+    () =>
+      new Promise<string>((resolve) => {
+        document.addEventListener('securitypolicyviolation', (e) => resolve(e.effectiveDirective))
+        fetch('https://example.com/').catch(() => {})
+      }),
+  )
+  expect(await blocked).toBe('connect-src')
+  expect(reached).toBe(false)
+})
