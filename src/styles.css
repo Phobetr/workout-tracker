@@ -24,6 +24,9 @@ h2 { font-size: 1.5rem; }
 p { margin: 0; }
 small { font-size: 0.875rem; }
 
+/* iOS blurs the top of Home Screen apps unless a solid, full-width, fixed bar touches the top edge.
+   It then fills the status bar with that bar's colour. Must be over 10px tall. Blends into the header. */
+.status-edge { position: fixed; z-index: 1; top: 0; left: 0; right: 0; height: 12px; max-width: 30rem; margin: 0 auto; background-color: var(--blue); pointer-events: none; }
 header { flex: none; background: var(--blue); color: #fff; padding: calc(1.125rem + env(safe-area-inset-top)) 1.25rem 1.25rem; }
 header small, header p { color: #dfe7ff; }
 main { flex: 1; min-height: 0; overflow-y: auto; overscroll-behavior: none; display: flex; flex-direction: column; gap: 1rem; padding: 1rem 1.25rem 1.25rem; }
