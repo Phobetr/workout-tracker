@@ -9,7 +9,7 @@ function span({ min, max }: Range): string {
   return min === max ? `${min}` : `${min} to ${max}`
 }
 
-function reps(range: Range): string {
+export function reps(range: Range): string {
   return `${span(range)} ${range.max === 1 ? 'rep' : 'reps'}`
 }
 
@@ -56,14 +56,32 @@ export function warmUpLine({ warmUpSets }: Exercise): string | null {
   return `Warm-up sets: ${sets.replace(/\s*[-–]\s*/, ' to ')}`
 }
 
-/** Neighbours with the same pair letter are alternated. */
-export function pairLine(exercises: Exercise[], index: number): string | null {
+/** What one set aims for. */
+export function setTarget({ target }: Exercise, set: number): string {
+  switch (target.type) {
+    case 'range':
+      return `${reps(target)}${target.extra ? ` + ${reps(target.extra)}` : ''}`
+    case 'fixed': {
+      const n = target.reps[set]!
+      return reps({ min: n, max: n })
+    }
+    case 'dropset':
+      return `${target.parts.join(' + ')} or more reps`
+  }
+}
+
+/** The positions of the exercise's pair, itself included. Neighbours with the same pair letter are alternated. */
+export function pairOf(exercises: Exercise[], index: number): number[] {
   const pair = exercises[index]?.pair
-  if (!pair) return null
+  if (!pair) return [index]
   let start = index
   let end = index
   while (exercises[start - 1]?.pair === pair) start--
   while (exercises[end + 1]?.pair === pair) end++
-  const others = exercises.slice(start, end + 1).filter((_, i) => start + i !== index)
-  return others.length ? `Alternate with ${others.map((e) => e.name).join(' and ')}` : null
+  return Array.from({ length: end - start + 1 }, (_, i) => start + i)
+}
+
+export function pairLine(exercises: Exercise[], index: number): string | null {
+  const others = pairOf(exercises, index).filter((i) => i !== index)
+  return others.length ? `Alternate with ${others.map((i) => exercises[i]!.name).join(' and ')}` : null
 }
