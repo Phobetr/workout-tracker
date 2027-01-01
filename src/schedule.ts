@@ -12,26 +12,41 @@ export interface Progress {
 export const NO_PROGRESS: Progress = { statuses: {}, chosenId: null, lastId: null }
 
 /** The first week with a lift or run still to do. Null when the programme is finished. */
-export function currentWeek(_programme: Programme, _progress: Progress): Week | null {
-  throw new Error('Not built yet')
+export function currentWeek(programme: Programme, progress: Progress): Week | null {
+  return programme.weeks.find((week) => toDo(week, progress).length > 0) ?? null
 }
 
 /** The chosen session if it's still to do in the current week, otherwise the first one to do. Never a rest day. */
-export function nextSession(_programme: Programme, _progress: Progress): Session | null {
-  throw new Error('Not built yet')
+export function nextSession(programme: Programme, progress: Progress): Session | null {
+  const week = currentWeek(programme, progress)
+  if (!week) return null
+  const open = toDo(week, progress)
+  return open.find((session) => session.id === progress.chosenId) ?? open[0] ?? null
 }
 
 /** Marks a session and clears the choice. */
-export function mark(_progress: Progress, _id: string, _status: 'done' | 'skipped'): Progress {
-  throw new Error('Not built yet')
+export function mark(progress: Progress, id: string, status: 'done' | 'skipped'): Progress {
+  return { statuses: { ...progress.statuses, [id]: status }, chosenId: null, lastId: id }
 }
 
 /** Picks a session to do next. A skipped session becomes to do again. A done one is left alone. */
-export function choose(_progress: Progress, _id: string): Progress {
-  throw new Error('Not built yet')
+export function choose(progress: Progress, id: string): Progress {
+  if (progress.statuses[id] === 'done') return progress
+  const statuses = { ...progress.statuses }
+  delete statuses[id]
+  return { statuses, chosenId: id, lastId: progress.lastId === id ? null : progress.lastId }
 }
 
 /** Reopens the latest finished or skipped session and makes it next. Does nothing if there isn't one. */
-export function undoLast(_progress: Progress): Progress {
-  throw new Error('Not built yet')
+export function undoLast(progress: Progress): Progress {
+  const id = progress.lastId
+  if (id === null) return progress
+  const statuses = { ...progress.statuses }
+  delete statuses[id]
+  return { statuses, chosenId: id, lastId: null }
+}
+
+/** The week's lifts and runs that are neither done nor skipped. */
+function toDo(week: Week, progress: Progress): Session[] {
+  return week.sessions.filter((s) => s.kind !== 'rest' && !progress.statuses[s.id])
 }

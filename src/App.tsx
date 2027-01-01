@@ -1,88 +1,218 @@
-import { useEffect, useState } from 'react'
-import { formatClock, secondsLeft } from './clock'
+import { useEffect, useRef, useState } from 'react'
+import { summary } from './format'
+import { parseProgramme, type Programme } from './programme'
+import { choose, currentWeek, mark, nextSession, undoLast, type Progress } from './schedule'
+import { FileButton, Screen } from './Screen'
+import { SessionDetail } from './SessionScreen'
+import { load, saveProgramme, saveProgress } from './store'
+import { UndoLine, WeekList } from './Today'
 
-// Setup test page: proves the phone can do what the real app needs. Slice 1 replaces it.
-const TAPS = 'setup-test-taps'
-const REST_SECONDS = 60
+const SAVE_FAILED = "Your phone couldn't save that. Free up some space and try again."
+const LOAD_FAILED = "Your saved data couldn't be opened. Close the app and open it again."
+const NOT_A_PROGRAMME = "This isn't a workout programme file."
+const MAX_BYTES = 5 * 1024 * 1024
 
-export function App() {
-  const [offlineReady, setOfflineReady] = useState(false)
-  const [taps, setTaps] = useState(() => Number(localStorage.getItem(TAPS) ?? 0))
-  const [endsAt, setEndsAt] = useState<number | null>(null)
-  const [now, setNow] = useState(Date.now)
-  const [awake, setAwake] = useState('Not tested')
-  const [kept, setKept] = useState('Not tested')
-  const installed = window.matchMedia('(display-mode: standalone)').matches
-
-  useEffect(() => {
-    if ('serviceWorker' in navigator) {
-      void navigator.serviceWorker.ready.then(() => setOfflineReady(true))
-    }
-  }, [])
-
-  useEffect(() => {
-    if (endsAt === null) return
-    const tick = () => setNow(Date.now())
-    const timer = setInterval(tick, 250)
-    document.addEventListener('visibilitychange', tick)
-    return () => {
-      clearInterval(timer)
-      document.removeEventListener('visibilitychange', tick)
-    }
-  }, [endsAt])
-
-  function addTap() {
-    localStorage.setItem(TAPS, String(taps + 1))
-    setTaps(taps + 1)
-  }
-
-  function startTimer() {
-    const start = Date.now()
-    setNow(start)
-    setEndsAt(start + REST_SECONDS * 1000)
-    if ('wakeLock' in navigator) {
-      navigator.wakeLock.request('screen').then(
-        () => setAwake('Yes'),
-        () => setAwake('Refused'),
-      )
-    } else setAwake('Not supported')
-    if (navigator.storage?.persist) {
-      navigator.storage.persist().then(
-        (granted) => setKept(granted ? 'Yes' : 'Not promised'),
-        () => setKept('Refused'),
-      )
-    } else setKept('Not supported')
-  }
-
-  const left = endsAt === null ? REST_SECONDS : secondsLeft(endsAt, now)
-
-  return (
-    <main>
-      <h1>Setup test</h1>
-      <p>This page checks your phone is ready. The real app replaces it.</p>
-      <dl>
-        <Row name="Opened from the Home Screen" value={installed ? 'Yes' : 'No'} />
-        <Row name="Ready to use offline" value={offlineReady ? 'Yes' : 'Not yet'} />
-        <Row name="Screen stays awake" value={awake} />
-        <Row name="Phone will keep saved data" value={kept} />
-        <Row name="Saved taps" value={String(taps)} />
-      </dl>
-      <p className="clock" role="timer">
-        {left === 0 ? 'Rest over' : formatClock(left)}
-      </p>
-      <button onClick={startTimer}>Start 1 minute timer</button>
-      <button className="quiet" onClick={addTap}>
-        Save a tap
-      </button>
-    </main>
-  )
+/** Asks the phone not to clear the saved data when it runs short of space. */
+function keepData() {
+  void navigator.storage?.persist?.().catch(() => {})
 }
 
-function Row({ name, value }: { name: string; value: string }) {
+type View = 'today' | 'session' | 'settings'
+
+export function App() {
+  const [data, setData] = useState<{ programme: Programme | null; progress: Progress } | null>(null)
+  const [loadFailed, setLoadFailed] = useState(false)
+  const [view, setView] = useState<View>('today')
+  const [error, setError] = useState('')
+  const [notice, setNotice] = useState('')
+  const busy = useRef(false)
+
+  useEffect(() => {
+    load().then(
+      (saved) => {
+        setData(saved)
+        if (saved.programme) keepData()
+      },
+      () => setLoadFailed(true),
+    )
+  }, [])
+
+  function show(next: View) {
+    setError('')
+    setNotice('')
+    setView(next)
+  }
+
+  /** One save at a time, so a double tap can't act twice. The screen changes only once it's saved. */
+  async function save(write: () => Promise<void>, saved: () => void) {
+    if (busy.current) return
+    busy.current = true
+    setError('')
+    setNotice('')
+    try {
+      await write()
+      saved()
+    } catch {
+      setError(SAVE_FAILED)
+    } finally {
+      busy.current = false
+    }
+  }
+
+  if (loadFailed) {
+    return (
+      <Screen key="failed" title="Workout tracker" error={LOAD_FAILED}>
+        {null}
+      </Screen>
+    )
+  }
+  if (!data) return null
+  const { programme, progress } = data
+
+  async function pick(file: File) {
+    setError('')
+    setNotice('')
+    if (file.size > MAX_BYTES) return setError(NOT_A_PROGRAMME)
+    let text: string
+    try {
+      text = await file.text()
+    } catch {
+      return setError(NOT_A_PROGRAMME)
+    }
+    const result = parseProgramme(text)
+    if (!result.ok) return setError(result.message)
+    await save(
+      () => saveProgramme(result.programme),
+      () => {
+        setData((old) => old && { ...old, programme: result.programme })
+        if (programme) setNotice('Programme loaded.')
+        keepData()
+      },
+    )
+  }
+
+  if (!programme) {
+    return (
+      <Screen key="setup" title="Workout tracker" error={error}>
+        <p>Load your programme to get started. It stays on this phone.</p>
+        <FileButton label="Load programme file" onPick={pick} />
+      </Screen>
+    )
+  }
+
+  function update(next: Progress) {
+    return save(
+      () => saveProgress(next),
+      () => {
+        setData((old) => old && { ...old, progress: next })
+        setView('today')
+      },
+    )
+  }
+
+  const week = currentWeek(programme, progress)
+  const session = nextSession(programme, progress)
+
+  if (view === 'session' && session) {
+    return (
+      <Screen
+        key="session"
+        title={session.name}
+        above={
+          <button className="back" onClick={() => show('today')}>
+            Back
+          </button>
+        }
+        error={error}
+        footer={
+          <div className="dock">
+            <button className="go" onClick={() => void update(mark(progress, session.id, 'done'))}>
+              Mark as done
+            </button>
+            <button className="alt" onClick={() => void update(mark(progress, session.id, 'skipped'))}>
+              Skip session
+            </button>
+          </div>
+        }
+      >
+        <SessionDetail session={session} />
+      </Screen>
+    )
+  }
+
+  const nav = (
+    <nav>
+      <button aria-current={view === 'settings' ? undefined : 'page'} onClick={() => show('today')}>
+        Today
+      </button>
+      <button aria-current={view === 'settings' ? 'page' : undefined} onClick={() => show('settings')}>
+        Settings
+      </button>
+    </nav>
+  )
+
+  if (view === 'settings') {
+    return (
+      <Screen key="settings" title="Settings" below={<p>{programme.name}</p>} error={error} footer={nav}>
+        {notice && (
+          <p className="tip" role="status">
+            {notice}
+          </p>
+        )}
+        <FileButton label="Replace programme file" describedBy="replace-note" onPick={pick} />
+        <p id="replace-note" className="muted">
+          Sessions you've finished stay marked as done.
+        </p>
+        <p>Your data stays on this phone.</p>
+      </Screen>
+    )
+  }
+
+  const undo = <UndoLine programme={programme} progress={progress} onUndo={() => void update(undoLast(progress))} />
+
+  if (!week || !session) {
+    const weeks = programme.weeks.length
+    return (
+      <Screen
+        key="finished"
+        title="Programme finished"
+        below={<p>{weeks === 1 ? 'The week is done.' : `All ${weeks} weeks are done.`}</p>}
+        error={error}
+        footer={nav}
+      >
+        {undo}
+      </Screen>
+    )
+  }
+
   return (
-    <div>
-      <dt>{name}</dt>
-      <dd>{value}</dd>
-    </div>
+    <Screen
+      key="today"
+      title={session.name}
+      above={
+        <small>
+          Week {week.number} of {programme.weeks.length}, {week.block}
+        </small>
+      }
+      below={<p>{summary(session)}</p>}
+      error={error}
+      footer={nav}
+    >
+      <button className="go" onClick={() => show('session')}>
+        View session
+      </button>
+      {week.note && <p className="tip">{week.note}</p>}
+      <div>
+        <h2>This week</h2>
+        <p className="muted">Tap a session to do it next.</p>
+        {undo}
+        <WeekList
+          week={week}
+          progress={progress}
+          nextId={session.id}
+          onChoose={(id) => void update(choose(progress, id))}
+        />
+      </div>
+    </Screen>
   )
 }

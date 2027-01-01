@@ -35,6 +35,7 @@ const POLICY = [
   "script-src 'self'",
   "style-src 'self'",
   "img-src 'self'",
+  "font-src 'self'",
   "connect-src 'self'",
   "manifest-src 'self'",
   "worker-src 'self'",
@@ -58,5 +59,7 @@ function lockDown(): Plugin {
 
 export default defineConfig({
   base: './',
+  // The security policy only allows files from this site, so nothing is built into the CSS as data.
+  build: { assetsInlineLimit: 0 },
   plugins: [react(), lockDown(), { ...offline(), enforce: 'post' }],
 })
