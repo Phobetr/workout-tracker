@@ -1,0 +1,438 @@
+{
+  "format": "workout-programme",
+  "version": 1,
+  "name": "Sample programme",
+  "weeks": [
+    {
+      "number": 1,
+      "block": "Sample block",
+      "sessions": [
+        {
+          "id": "w1-a",
+          "kind": "lift",
+          "name": "Session A",
+          "exercises": [
+            {
+              "id": "sample-press",
+              "name": "Sample press",
+              "sets": 3,
+              "target": {
+                "type": "range",
+                "min": 8,
+                "max": 10
+              },
+              "repsLeft": {
+                "early": {
+                  "min": 1,
+                  "max": 2
+                },
+                "last": {
+                  "min": 0,
+                  "max": 0
+                }
+              },
+              "rest": {
+                "min": 60,
+                "max": 120
+              },
+              "warmUpSets": "1-2",
+              "substitutes": [
+                "Sample swap one",
+                "Sample swap two"
+              ],
+              "cue": "A made-up cue."
+            },
+            {
+              "id": "sample-squat",
+              "name": "Sample squat",
+              "sets": 3,
+              "target": {
+                "type": "fixed",
+                "reps": [
+                  4,
+                  6,
+                  8
+                ]
+              },
+              "repsLeft": {
+                "early": {
+                  "min": 1,
+                  "max": 2
+                },
+                "last": {
+                  "min": 0,
+                  "max": 0
+                }
+              },
+              "rest": {
+                "min": 180,
+                "max": 300
+              },
+              "warmUpSets": "1-2",
+              "substitutes": [
+                "Sample swap one",
+                "Sample swap two"
+              ]
+            },
+            {
+              "id": "sample-flye",
+              "name": "Sample flye",
+              "sets": 3,
+              "target": {
+                "type": "dropset",
+                "parts": [
+                  5,
+                  4,
+                  3
+                ]
+              },
+              "repsLeft": {
+                "early": {
+                  "min": 1,
+                  "max": 2
+                },
+                "last": {
+                  "min": 0,
+                  "max": 0
+                }
+              },
+              "rest": {
+                "min": 60,
+                "max": 120
+              },
+              "warmUpSets": "1-2",
+              "substitutes": [
+                "Sample swap one",
+                "Sample swap two"
+              ],
+              "technique": "A made-up technique"
+            }
+          ]
+        },
+        {
+          "id": "w1-run",
+          "kind": "run",
+          "name": "Sample run",
+          "distanceKm": 3
+        },
+        {
+          "id": "w1-rest",
+          "kind": "rest",
+          "name": "Sample rest"
+        },
+        {
+          "id": "w1-b",
+          "kind": "lift",
+          "name": "Session B",
+          "exercises": [
+            {
+              "id": "sample-row",
+              "name": "Sample row",
+              "sets": 3,
+              "target": {
+                "type": "range",
+                "min": 8,
+                "max": 10,
+                "extra": {
+                  "min": 4,
+                  "max": 6
+                }
+              },
+              "repsLeft": {
+                "early": {
+                  "min": 1,
+                  "max": 2
+                },
+                "last": {
+                  "min": 0,
+                  "max": 0
+                }
+              },
+              "rest": {
+                "min": 60,
+                "max": 120
+              },
+              "warmUpSets": "1-2",
+              "substitutes": [
+                "Sample swap one",
+                "Sample swap two"
+              ]
+            },
+            {
+              "id": "sample-hinge",
+              "name": "Sample hinge",
+              "sets": 2,
+              "target": {
+                "type": "range",
+                "min": 12,
+                "max": 15
+              },
+              "repsLeft": {
+                "early": {
+                  "min": 1,
+                  "max": 2
+                },
+                "last": {
+                  "min": 0,
+                  "max": 0
+                }
+              },
+              "rest": null,
+              "warmUpSets": "1-2",
+              "substitutes": [
+                "Sample swap one",
+                "Sample swap two"
+              ],
+              "pair": "A"
+            },
+            {
+              "id": "sample-bridge",
+              "name": "Sample bridge",
+              "sets": 2,
+              "target": {
+                "type": "fixed",
+                "reps": [
+                  8,
+                  8
+                ]
+              },
+              "repsLeft": {
+                "early": {
+                  "min": 1,
+                  "max": 2
+                },
+                "last": {
+                  "min": 0,
+                  "max": 0
+                }
+              },
+              "rest": null,
+              "warmUpSets": "1-2",
+              "substitutes": [
+                "Sample swap one",
+                "Sample swap two"
+              ],
+              "pair": "A"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "number": 2,
+      "block": "Sample block",
+      "sessions": [
+        {
+          "id": "w2-a",
+          "kind": "lift",
+          "name": "Session A",
+          "exercises": [
+            {
+              "id": "sample-press",
+              "name": "Sample press",
+              "sets": 2,
+              "target": {
+                "type": "range",
+                "min": 8,
+                "max": 10
+              },
+              "repsLeft": {
+                "early": {
+                  "min": 1,
+                  "max": 2
+                },
+                "last": {
+                  "min": 0,
+                  "max": 0
+                }
+              },
+              "rest": {
+                "min": 60,
+                "max": 120
+              },
+              "warmUpSets": "1-2",
+              "substitutes": [
+                "Sample swap one",
+                "Sample swap two"
+              ],
+              "cue": "A made-up cue."
+            },
+            {
+              "id": "sample-squat",
+              "name": "Sample squat",
+              "sets": 3,
+              "target": {
+                "type": "fixed",
+                "reps": [
+                  4,
+                  6,
+                  8
+                ]
+              },
+              "repsLeft": {
+                "early": {
+                  "min": 1,
+                  "max": 2
+                },
+                "last": {
+                  "min": 0,
+                  "max": 0
+                }
+              },
+              "rest": {
+                "min": 180,
+                "max": 300
+              },
+              "warmUpSets": "1-2",
+              "substitutes": [
+                "Sample swap one",
+                "Sample swap two"
+              ]
+            },
+            {
+              "id": "sample-flye",
+              "name": "Sample flye",
+              "sets": 3,
+              "target": {
+                "type": "dropset",
+                "parts": [
+                  5,
+                  4,
+                  3
+                ]
+              },
+              "repsLeft": {
+                "early": {
+                  "min": 1,
+                  "max": 2
+                },
+                "last": {
+                  "min": 0,
+                  "max": 0
+                }
+              },
+              "rest": {
+                "min": 60,
+                "max": 120
+              },
+              "warmUpSets": "1-2",
+              "substitutes": [
+                "Sample swap one",
+                "Sample swap two"
+              ],
+              "technique": "A made-up technique"
+            }
+          ]
+        },
+        {
+          "id": "w2-run",
+          "kind": "run",
+          "name": "Sample run",
+          "distanceKm": 3
+        },
+        {
+          "id": "w2-rest",
+          "kind": "rest",
+          "name": "Sample rest"
+        },
+        {
+          "id": "w2-b",
+          "kind": "lift",
+          "name": "Session B",
+          "exercises": [
+            {
+              "id": "sample-new-row",
+              "name": "Sample new row",
+              "sets": 2,
+              "target": {
+                "type": "range",
+                "min": 8,
+                "max": 10,
+                "extra": {
+                  "min": 4,
+                  "max": 6
+                }
+              },
+              "repsLeft": {
+                "early": {
+                  "min": 1,
+                  "max": 2
+                },
+                "last": {
+                  "min": 0,
+                  "max": 0
+                }
+              },
+              "rest": {
+                "min": 60,
+                "max": 120
+              },
+              "warmUpSets": "1-2",
+              "substitutes": [
+                "Sample swap one",
+                "Sample swap two"
+              ]
+            },
+            {
+              "id": "sample-hinge",
+              "name": "Sample hinge",
+              "sets": 2,
+              "target": {
+                "type": "range",
+                "min": 12,
+                "max": 15
+              },
+              "repsLeft": {
+                "early": {
+                  "min": 1,
+                  "max": 2
+                },
+                "last": {
+                  "min": 0,
+                  "max": 0
+                }
+              },
+              "rest": null,
+              "warmUpSets": "1-2",
+              "substitutes": [
+                "Sample swap one",
+                "Sample swap two"
+              ],
+              "pair": "A"
+            },
+            {
+              "id": "sample-bridge",
+              "name": "Sample bridge",
+              "sets": 2,
+              "target": {
+                "type": "fixed",
+                "reps": [
+                  8,
+                  8
+                ]
+              },
+              "repsLeft": {
+                "early": {
+                  "min": 1,
+                  "max": 2
+                },
+                "last": {
+                  "min": 0,
+                  "max": 0
+                }
+              },
+              "rest": null,
+              "warmUpSets": "1-2",
+              "substitutes": [
+                "Sample swap one",
+                "Sample swap two"
+              ],
+              "pair": "A"
+            }
+          ]
+        }
+      ],
+      "note": "A made-up lighter week."
+    }
+  ]
+}
