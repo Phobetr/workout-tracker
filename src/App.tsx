@@ -1,11 +1,12 @@
 import { useEffect, useRef, useState } from 'react'
 import { summary } from './format'
-import { parseProgramme, type Programme } from './programme'
+import { afterLog, latest, nextExercise, setsOf, type SessionLog } from './log'
+import { parseProgramme, type Session } from './programme'
 import { choose, currentWeek, mark, nextSession, undoLast, type Progress } from './schedule'
 import { FileButton, Screen } from './Screen'
-import { SessionDetail } from './SessionScreen'
-import { load, saveProgramme, saveProgress } from './store'
+import { load, saveChanges, saveProgramme, type Changes, type Saved } from './store'
 import { UndoLine, WeekList } from './Today'
+import { ExerciseList, Workout, type Entry } from './Workout'
 
 const SAVE_FAILED = "Your phone couldn't save that. Free up some space and try again."
 const LOAD_FAILED = "Your saved data couldn't be opened. Close the app and open it again."
@@ -17,20 +18,45 @@ function keepData() {
   void navigator.storage?.persist?.().catch(() => {})
 }
 
-type View = 'today' | 'session' | 'settings'
+type View = 'today' | 'session' | 'settings' | 'workout' | 'exercises'
+type Lift = Extract<Session, { kind: 'lift' }>
+
+/** Ignores a second tap on the same workout button, so a double tap can't log or undo two sets. */
+const TAP_GAP = 600
+
+/** The lift in this week that's still to do and that the workout was left open on, if any. */
+function placed({ programme, progress, place }: Saved): Lift | null {
+  if (!programme || !place) return null
+  const session = currentWeek(programme, progress)?.sessions.find((s) => s.id === place.sessionId)
+  if (session?.kind !== 'lift' || progress.statuses[session.id]) return null
+  return session.exercises[place.exercise] ? session : null
+}
+
+/** Where to open a workout: where the last set leads, or else the next exercise with sets left. */
+function startAt({ exercises }: Lift, log: SessionLog): number {
+  const last = latest(exercises, log)
+  if (last === null) return 0
+  const next = afterLog(exercises, log, last)
+  if (setsOf(log, exercises[next]!).length < exercises[next]!.sets) return next
+  return nextExercise(exercises, log, next) ?? exercises.length - 1
+}
 
 export function App() {
-  const [data, setData] = useState<{ programme: Programme | null; progress: Progress } | null>(null)
+  const [data, setData] = useState<Saved | null>(null)
   const [loadFailed, setLoadFailed] = useState(false)
   const [view, setView] = useState<View>('today')
   const [error, setError] = useState('')
   const [notice, setNotice] = useState('')
   const busy = useRef(false)
+  /** The numbers in the boxes once they differ from the suggested ones. */
+  const [entry, setEntry] = useState<Entry | null>(null)
+  const lastTap = useRef({ main: -Infinity, undo: -Infinity })
 
   useEffect(() => {
     load().then(
       (saved) => {
         setData(saved)
+        if (placed(saved)) setView('workout')
         if (saved.programme) keepData()
       },
       () => setLoadFailed(true),
@@ -40,6 +66,7 @@ export function App() {
   function show(next: View) {
     setError('')
     setNotice('')
+    setEntry(null)
     setView(next)
   }
 
@@ -67,7 +94,7 @@ export function App() {
     )
   }
   if (!data) return null
-  const { programme, progress } = data
+  const { programme, progress, logs, place } = data
 
   async function pick(file: File) {
     setError('')
@@ -100,20 +127,104 @@ export function App() {
     )
   }
 
-  function update(next: Progress) {
-    return save(
-      () => saveProgress(next),
+  /** Saves, then shows what was saved. */
+  function commit(changes: Changes, then: () => void) {
+    void save(
+      () => saveChanges(changes),
       () => {
-        setData((old) => old && { ...old, progress: next })
-        setView('today')
+        const { log, ...rest } = changes
+        setData(
+          (old) =>
+            old && {
+              ...old,
+              ...rest,
+              logs: log ? [...old.logs.filter((l) => l.sessionId !== log.sessionId), log] : old.logs,
+            },
+        )
+        then()
       },
+    )
+  }
+
+  function update(next: Progress) {
+    commit({ progress: next }, () => setView('today'))
+  }
+
+  function logFor(id: string): SessionLog {
+    return logs.find((l) => l.sessionId === id) ?? { sessionId: id, sets: {} }
+  }
+
+  function end(id: string, status: 'done' | 'skipped', then?: () => void) {
+    commit({ progress: mark(progress, id, status), place: null }, () => {
+      then?.()
+      show('today')
+    })
+  }
+
+  const open = view === 'workout' || view === 'exercises' ? placed(data) : null
+  if (open && place) {
+    const log = logFor(open.id)
+    const goTo = (exercise: number) => commit({ place: { sessionId: open.id, exercise } }, () => show('workout'))
+
+    if (view === 'exercises') {
+      return (
+        <ExerciseList
+          key="exercises"
+          session={open}
+          current={place.exercise}
+          log={log}
+          error={error}
+          onBack={() => show('workout')}
+          onOpen={goTo}
+          onFinish={() => end(open.id, 'done')}
+          onSkip={() => end(open.id, 'skipped')}
+        />
+      )
+    }
+
+    /** Does nothing too soon after the same button's last successful tap. */
+    const tap = (button: 'main' | 'undo', action: (tapped: () => void) => void) => {
+      if (performance.now() - lastTap.current[button] < TAP_GAP) return
+      action(() => {
+        lastTap.current[button] = performance.now()
+      })
+    }
+
+    return (
+      <Workout
+        key={`${open.id} ${place.exercise}`}
+        session={open}
+        index={place.exercise}
+        log={log}
+        logs={logs}
+        entry={entry}
+        error={error}
+        onEntry={setEntry}
+        onError={setError}
+        onClose={() => commit({ place: null }, () => show('today'))}
+        onAll={() => show('exercises')}
+        onTap={tap}
+        onChange={(next, exercise, typed, then) =>
+          commit({ log: next, place: { sessionId: open.id, exercise } }, () => {
+            setEntry(typed)
+            then?.()
+          })
+        }
+        onNext={(exercise, tapped) =>
+          commit({ place: { sessionId: open.id, exercise } }, () => {
+            tapped()
+            show('workout')
+          })
+        }
+        onFinish={(tapped) => end(open.id, 'done', tapped)}
+      />
     )
   }
 
   const week = currentWeek(programme, progress)
   const session = nextSession(programme, progress)
 
-  if (view === 'session' && session) {
+  if (view === 'session' && session?.kind === 'run') {
     return (
       <Screen
         key="session"
@@ -126,16 +237,16 @@ export function App() {
         error={error}
         footer={
           <div className="dock">
-            <button className="go" onClick={() => void update(mark(progress, session.id, 'done'))}>
+            <button className="go" onClick={() => update(mark(progress, session.id, 'done'))}>
               Mark as done
             </button>
-            <button className="alt" onClick={() => void update(mark(progress, session.id, 'skipped'))}>
+            <button className="alt" onClick={() => update(mark(progress, session.id, 'skipped'))}>
               Skip session
             </button>
           </div>
         }
       >
-        <SessionDetail session={session} />
+        <p>{session.distanceKm} km at an easy pace. You should be able to hold a conversation.</p>
       </Screen>
     )
   }
@@ -168,7 +279,7 @@ export function App() {
     )
   }
 
-  const undo = <UndoLine programme={programme} progress={progress} onUndo={() => void update(undoLast(progress))} />
+  const undo = <UndoLine programme={programme} progress={progress} onUndo={() => update(undoLast(progress))} />
 
   if (!week || !session) {
     const weeks = programme.weeks.length
@@ -198,9 +309,21 @@ export function App() {
       error={error}
       footer={nav}
     >
-      <button className="go" onClick={() => show('session')}>
-        View session
-      </button>
+      {session.kind === 'lift' ? (
+        <button
+          className="go"
+          onClick={() => {
+            const exercise = startAt(session, logFor(session.id))
+            commit({ place: { sessionId: session.id, exercise } }, () => show('workout'))
+          }}
+        >
+          {Object.values(logFor(session.id).sets).some((sets) => sets.length) ? 'Carry on' : 'Start workout'}
+        </button>
+      ) : (
+        <button className="go" onClick={() => show('session')}>
+          View session
+        </button>
+      )}
       {week.note && <p className="tip">{week.note}</p>}
       <div>
         <h2>This week</h2>
@@ -210,7 +333,7 @@ export function App() {
           week={week}
           progress={progress}
           nextId={session.id}
-          onChoose={(id) => void update(choose(progress, id))}
+          onChoose={(id) => update(choose(progress, id))}
         />
       </div>
     </Screen>

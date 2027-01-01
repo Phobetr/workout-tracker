@@ -3,6 +3,7 @@ import { createServer } from 'node:http'
 import type { AddressInfo } from 'node:net'
 import { extname, resolve } from 'node:path'
 import { expect, test } from '@playwright/test'
+import { finishNext, finishWorkout, logSet, startLift, tapUntil } from './helpers'
 
 const TYPES: Record<string, string> = {
   '.html': 'text/html',
@@ -35,12 +36,31 @@ test('opens with the server switched off', async ({ page }) => {
     // The first load isn't controlled by the offline script until it has taken over.
     await page.waitForFunction(() => navigator.serviceWorker.controller !== null)
     await page.getByLabel('Load programme file').setInputFiles(resolve('e2e/fixtures/sample-programme.json'))
-    await page.getByRole('button', { name: 'View session' }).click()
-    await page.getByRole('button', { name: 'Mark as done' }).click()
+    await finishNext(page)
     stop()
     await expect(fetch(url)).rejects.toThrow()
     await page.reload()
     await expect(page.getByRole('heading', { name: 'Sample run', level: 1 })).toBeVisible()
+
+    // A whole lift session offline: Sample row, then the pair Sample hinge and Sample bridge.
+    await page.getByRole('button', { name: /^Session B/ }).click()
+    await startLift(page)
+    await page.getByLabel('kg', { exact: true }).fill('30')
+    for (const set of [1, 2, 3]) await logSet(page, set)
+    await tapUntil(page.getByRole('button', { name: 'Next: Sample hinge' }), page.getByRole('heading', { name: 'Sample hinge', level: 1 }))
+    await page.getByLabel('kg', { exact: true }).fill('20')
+    await logSet(page, 1)
+    await expect(page.getByRole('heading', { name: 'Sample bridge', level: 1 })).toBeVisible()
+    await page.getByLabel('kg', { exact: true }).fill('20')
+    await logSet(page, 1)
+    await logSet(page, 2)
+    await expect(page.getByRole('heading', { name: 'Sample bridge', level: 1 })).toBeVisible()
+    await logSet(page, 2)
+    await finishWorkout(page)
+    await expect(page.getByRole('heading', { name: 'Sample run', level: 1 })).toBeVisible()
+
+    await page.reload()
+    await expect(page.getByRole('listitem').filter({ hasText: 'Session B' })).toContainText('Done')
   } finally {
     stop()
   }
