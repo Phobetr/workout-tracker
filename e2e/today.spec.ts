@@ -209,3 +209,24 @@ for (const [name, viewport, colorScheme] of [
     await checkLayout(['Finish workout', 'Skip session'])
   })
 }
+
+test('a solid bar touches the top edge on every screen, so iOS does not blur it', async ({ page }) => {
+  // The blur itself only shows on a real iPhone. This checks what iOS looks for.
+  const check = async () => {
+    const bar = await page.locator('.status-edge').evaluate((element) => {
+      const { top, width, height } = element.getBoundingClientRect()
+      const { position, backgroundColor, opacity } = getComputedStyle(element)
+      const header = getComputedStyle(document.querySelector('header')!).backgroundColor
+      return { top, fullWidth: width === innerWidth, tall: height > 10, position, opacity, matches: backgroundColor === header }
+    })
+    expect(bar).toEqual({ top: 0, fullWidth: true, tall: true, position: 'fixed', opacity: '1', matches: true })
+  }
+  await page.goto('/')
+  await expect(page.getByRole('heading', { level: 1 })).toBeVisible()
+  await check()
+  await loadSample(page)
+  await check()
+  await page.getByRole('button', { name: 'Start workout' }).click()
+  await expect(page.getByRole('button', { name: 'Close' })).toBeVisible()
+  await check()
+})
